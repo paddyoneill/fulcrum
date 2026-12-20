@@ -1,0 +1,6 @@
+package: server
+generate:
+  strict-server: true
+  std-http-server: true
+  models: true
+output: internal/server/oapi.gen.go

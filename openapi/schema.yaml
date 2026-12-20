@@ -1,0 +1,151 @@
+openapi: 3.2.1
+info:
+  title: Fulcrum API
+  version: 0.1.0
+  description: Provisions managed Slurm clusters using NATS and kubernetes.
+paths:
+  /clusters:
+    get:
+      operationId: listClusters
+      description: List all clusters.
+      responses:
+        "200":
+          $ref: "#/components/responses/ListClustersResponse"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    post:
+      operationId: createCluster
+      description: Create a new cluster.
+      requestBody:
+        $ref: "#/components/requestBodies/CreateClusterRequest"
+      responses:
+        "201":
+          $ref: "#/components/responses/CreateClusterResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /clusters/{id}:
+    get:
+      operationId: getCluster
+      description: Get a cluster.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/ClusterId"
+      responses:
+        "200":
+          $ref: "#/components/responses/GetClusterResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    delete:
+      operationId: deleteCluster
+      description: Delete a cluster.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/ClusterId"
+      responses:
+        "204":
+          $ref: "#/components/responses/DeleteClusterResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+components:
+  requestBodies:
+    CreateClusterRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - name
+            properties:
+              name:
+                $ref: "#/components/schemas/ClusterName"
+  responses:
+    ListClustersResponse:
+      description: Successful list clusters response.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ClusterList"
+    CreateClusterResponse:
+      description: Successful create cluster response.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - id
+            properties:
+              id:
+                $ref: "#/components/schemas/ClusterId"
+    GetClusterResponse:
+      description: Successful get cluster response.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Cluster"
+    DeleteClusterResponse:
+      description: Succesfule delete cluster response.
+    BadRequestError:
+      description: Malformed or invalid request.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFoundError:
+      description: Requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    InternalServerError:
+      description: An unexpected error occurred.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    ClusterList:
+      type: array
+      description: List of clusters.
+      items:
+        $ref: "#/components/schemas/Cluster"
+    Cluster:
+      type: object
+      description: A cluster as represented in the API.
+      required:
+        - id
+        - name
+      properties:
+        id:
+          $ref: "#/components/schemas/ClusterId"
+        name:
+          $ref: "#/components/schemas/ClusterName"
+    ClusterId:
+      type: string
+      description: Stable identifier for a cluster.
+      format: uuid
+    ClusterName:
+      type: string
+      description: Name of cluster.
+    Error:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          description: Human-readable error message.
