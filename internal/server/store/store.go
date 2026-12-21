@@ -2,7 +2,9 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -23,7 +25,22 @@ type Store interface {
 	List(ctx context.Context) ([]Cluster, error)
 }
 
+type ClusterState string
+
+const (
+	ClusterStatePending      ClusterState = "pending"
+	ClusterStateProvisioning ClusterState = "provisioning"
+	ClusterStateReady        ClusterState = "ready"
+	ClusterStateDegraded     ClusterState = "degraded"
+	ClusterStateDeleting     ClusterState = "deleting"
+	ClusterStateDeleted      ClusterState = "deleted"
+)
+
 type Cluster struct {
-	Id   uuid.UUID `db:"id"`
-	Name string    `db:"name"`
+	Id                  uuid.UUID    `db:"id"`
+	Name                string       `db:"name"`
+	CreatedAt           time.Time    `db:"created_at"`
+	State               ClusterState `db:"state"`
+	DeletionRequestedAt sql.NullTime `db:"deletion_requested_at"`
+	Revision            int64        `db:"revision"`
 }

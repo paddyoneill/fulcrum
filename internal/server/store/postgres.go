@@ -9,6 +9,17 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+const selectClusters = `
+    SELECT
+        id,
+        name,
+        created_at,
+        state,
+        deletion_requested_at,
+        revision
+    FROM clusters
+`
+
 type postgres struct {
 	db *pgxpool.Pool
 }
@@ -38,28 +49,34 @@ func (p *postgres) Create(ctx context.Context, name string) (uuid.UUID, error) {
 }
 
 func (p *postgres) Delete(ctx context.Context, id uuid.UUID) error {
-	_, err := p.db.Exec(ctx, `DELETE FROM clusters WHERE id = $1`, id)
+	_, err := p.db.Exec(ctx, `
+		UPDATE clusters
+		SET state = $2, deletion_requested_at = now(), revision = revision + 1
+		WHERE id = $1 AND state NOT in ($2, $3)`,
+		id,
+		ClusterStateDeleting,
+		ClusterStateDeleted,
+	)
 
 	return err
 }
 
 func (p *postgres) Get(ctx context.Context, id uuid.UUID) (Cluster, error) {
-	var c Cluster
-	if err := p.db.QueryRow(ctx,
-		`SELECT id, name FROM clusters WHERE id = $1`,
-		id,
-	).Scan(&c.Id, &c.Name); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return Cluster{}, ErrNotFound
-		}
+	rows, err := p.db.Query(ctx, selectClusters+`WHERE id = $1`, id)
+
+	if err != nil {
 		return Cluster{}, err
 	}
 
-	return c, nil
+	cluster, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Cluster])
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Cluster{}, ErrNotFound
+	}
+	return cluster, err
 }
 
 func (p *postgres) List(ctx context.Context) ([]Cluster, error) {
-	rows, err := p.db.Query(ctx, `SELECT id, name FROM clusters`)
+	rows, err := p.db.Query(ctx, selectClusters)
 	if err != nil {
 		return nil, err
 	}
