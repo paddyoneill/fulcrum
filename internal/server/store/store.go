@@ -24,6 +24,6 @@ type Store interface {
 }
 
 type Cluster struct {
-	Id   uuid.UUID
-	Name string
+	Id   uuid.UUID `db:"id"`
+	Name string    `db:"name"`
 }
