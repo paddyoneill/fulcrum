@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/paddyoneill/fulcrum/internal/server/store"
+	"github.com/paddyoneill/fulcrum/internal/store"
 )
 
 type Server struct {

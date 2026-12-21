@@ -1,0 +1,16 @@
+version: v2
+managed:
+  enabled: true
+  override:
+    - file_option: go_package
+      path: v1
+      value: github.com/paddyoneill/fulcrum/internal/grpcapi/v1;grpcapi
+plugins:
+  - local: ["go", "tool", "protoc-gen-go"]
+    out: internal/grpcapi
+    opt: paths=source_relative
+  - local: ["go", "tool", "protoc-gen-go-grpc"]
+    out: internal/grpcapi
+    opt: paths=source_relative
+inputs:
+  - directory: proto

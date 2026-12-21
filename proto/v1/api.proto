@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package proto.v1;
+
+// ClustersService provides RPCs for managing cluster lifecycle.
+service ClustersService {
+    // Watch returns a server stream which carries change notifications to the client.
+    // Every stream sends the latest revision as the first message, including on
+    // reconnect. Intermediate revisions can be coalesced.
+    rpc Watch(WatchRequest) returns (stream WatchResponse);
+}
+
+// WatchRequest is the message a client sends to the server to request a Watch stream.
+message WatchRequest {
+    // ID of cluster to watch for updates to.
+    string cluster_id = 1;
+}
+
+// WatchResponse is a message containing some state change or update to a cluster.
+message WatchResponse{
+    // Latest revision of cluster.
+    int64 revision = 1;
+}

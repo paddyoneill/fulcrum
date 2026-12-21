@@ -25,6 +25,10 @@ type Store interface {
 	List(ctx context.Context) ([]Cluster, error)
 }
 
+type RevisionsSource interface {
+	ListenRevisions(ctx context.Context, publish func(uuid.UUID, int64)) error
+}
+
 type ClusterState string
 
 const (
