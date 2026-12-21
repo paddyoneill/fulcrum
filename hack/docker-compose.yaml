@@ -1,0 +1,13 @@
+services:
+  db:
+    image: postgres:19
+    restart: no
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: fulcrum
+      POSTGRES_PASSWORD: dev-pg-secret
+    volumes:
+      - pgdata:/var/lib/postgresql
+volumes:
+  pgdata:

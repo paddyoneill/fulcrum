@@ -1,0 +1,25 @@
+operations:
+  - create_table:
+      name: clusters
+      columns:
+        - name: id
+          type: uuid
+          pk: true
+          default: gen_random_uuid()
+        - name: name
+          type: text
+        - name: state
+          type: text
+          default: "'pending'"
+          check:
+            name: clusters_state_check
+            constraint: state IN ('pending', 'provisioning', 'ready', 'degraded', 'deleting', 'deleted')
+        - name: created_at
+          type: timestamptz
+          default: now()
+        - name: deletion_requested_at
+          type: timestamptz
+          nullable: true
+        - name: revision
+          type: bigint
+          default: "1"
