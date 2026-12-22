@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -26,6 +28,35 @@ const selectClusters = `
     FROM clusters
 `
 
+type PostgresConfig struct {
+	Host       string
+	Database   string
+	User       string
+	Password   string
+	SearchPath string
+	SSL        bool
+}
+
+func (p PostgresConfig) connectionString() string {
+	connString := url.URL{
+		Scheme: "postgres",
+		User:   url.UserPassword(p.User, p.Password),
+		Host:   p.Host,
+		Path:   "/" + p.Database,
+	}
+
+	queries := []string{}
+	sslMode := "disable"
+	if p.SSL {
+		sslMode = "require"
+	}
+	queries = append(queries, "sslmode="+sslMode)
+
+	connString.RawQuery = strings.Join(queries, "&")
+
+	return connString.String()
+}
+
 type postgres struct {
 	db *pgxpool.Pool
 }
@@ -35,12 +66,23 @@ var (
 	_ RevisionsSource = (*postgres)(nil)
 )
 
-func NewPostgres(ctx context.Context, dns string) (*postgres, error) {
-	pool, err := pgxpool.New(ctx, dns)
+func NewPostgres(ctx context.Context, cfg PostgresConfig) (*postgres, error) {
+	poolConfig, err := pgxpool.ParseConfig(cfg.connectionString())
 	if err != nil {
 		return nil, err
 	}
+
+	poolConfig.ConnConfig.RuntimeParams["search_path"] = cfg.SearchPath
+	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
+	if err != nil {
+		return nil, err
+	}
+
 	return &postgres{db: pool}, nil
+}
+
+func (p *postgres) Close() {
+	p.db.Close()
 }
 
 func (p *postgres) Create(ctx context.Context, name string) (uuid.UUID, error) {
